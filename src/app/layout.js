@@ -5,6 +5,7 @@ import 'react-quill-new/dist/quill.snow.css'
 import Providers from '@/components/Providers'
 import SiteChrome from '@/components/SiteChrome'
 import { siteUrl } from '@/lib/seo'
+import Script from 'next/script'
 // Search console
 export const metadata = {
   metadataBase: new URL(siteUrl),
@@ -54,19 +55,47 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body>
+
+        {/* Google Tag Manager */}
+        <Script
+          id="google-tag-manager"
+          strategy="afterInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `
+            (function(w,d,s,l,i){w[l]=w[l]||[];
+            w[l].push({'gtm.start':new Date().getTime(),
+            event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+            j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';
+            j.async=true;j.src=
+            'https://www.googletagmanager.com/gtm.js?id='+i+dl;
+            f.parentNode.insertBefore(j,f);
+            })(window,document,'script','dataLayer','GTM-PDT62XRH');
+          `,
+          }}
+        />
+
+        {/* Google Tag Manager NoScript */}
+        <noscript>
+          <iframe
+            src="https://www.googletagmanager.com/ns.html?id=GTM-PDT62XRH"
+            height="0"
+            width="0"
+            style={{ display: 'none', visibility: 'hidden' }}
+          />
+        </noscript>
+
+        {/* Organization Schema */}
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(organizationJsonLd),
+          }}
         />
+
         <Providers>
           <SiteChrome>{children}</SiteChrome>
         </Providers>
-        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PDT62XRH"></script>
-        <script>
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-        </script>
+
       </body>
     </html>
   )
