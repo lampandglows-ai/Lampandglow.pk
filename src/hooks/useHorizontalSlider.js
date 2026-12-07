@@ -1,3 +1,5 @@
+'use client'
+
 import { useRef, useState, useEffect, useCallback } from 'react'
 
 export function useHorizontalSlider(itemsLength = 0) {

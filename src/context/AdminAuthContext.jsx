@@ -1,75 +1,65 @@
-import React, { createContext, useContext, useState } from 'react'
+'use client'
 
-const AdminAuthContext = createContext()
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+} from 'react'
 
-export const AdminAuthProvider = ({ children }) => {
-  const [adminUser, setAdminUser] = useState(() => {
-    const storedAdmin = localStorage.getItem('adminAuthToken')
-    if (storedAdmin) {
-      try {
-        return JSON.parse(storedAdmin)
-      } catch {
-        localStorage.removeItem('adminAuthToken')
-        return null
-      }
-    }
-    return null
-  })
+import { logoutAdmin as logoutAdminAction } from '@/app/actions/auth'
+
+const AdminAuthContext = createContext(null)
+
+export function AdminAuthProvider({
+  children,
+  initialAdminUser = null,
+}) {
+  const [adminUser, setAdminUser] = useState(initialAdminUser)
   const [error, setError] = useState(null)
 
-  const adminLogin = async (email, password) => {
+  // Update the UI when a verified admin session is supplied.
+  useEffect(() => {
+    setAdminUser(initialAdminUser)
+  }, [initialAdminUser?.email])
+
+  const adminLogout = async () => {
+    setError(null)
+
     try {
-      setError(null)
-
-      const adminEmail = import.meta.env.VITE_ADMIN_EMAIL
-      const adminPassword = import.meta.env.VITE_ADMIN_PASSWORD
-
-      if (email !== adminEmail || password !== adminPassword) {
-        setError('Invalid admin credentials')
-        return
-      }
-
-      const adminData = {
-        id: 'admin-001',
-        email: adminEmail,
-        displayName: 'Admin',
-        role: 'admin',
-        loginTime: new Date().toISOString(),
-      }
-
-      setAdminUser(adminData)
-      localStorage.setItem('adminAuthToken', JSON.stringify(adminData))
-      return { admin: adminData }
-    } catch {
-      const message = 'Login failed'
-      setError(message)
+      await logoutAdminAction()
+      setAdminUser(null)
+    } catch (err) {
+      setError('Logout failed. Please try again.')
+      throw err
     }
   }
 
-  const adminLogout = () => {
-    setAdminUser(null)
-    localStorage.removeItem('adminAuthToken')
-  }
+  const isAdminLoggedIn = () => Boolean(adminUser)
 
-  const isAdminLoggedIn = () => {
-    return adminUser !== null
-  }
-
-  const value = {
-    adminUser,
-    error,
-    adminLogin,
-    adminLogout,
-    isAdminLoggedIn,
-  }
-
-  return <AdminAuthContext.Provider value={value}>{children}</AdminAuthContext.Provider>
+  return (
+    <AdminAuthContext.Provider
+      value={{
+        adminUser,
+        ready: true,
+        error,
+        adminLogout,
+        isAdminLoggedIn,
+      }}
+    >
+      {children}
+    </AdminAuthContext.Provider>
+  )
 }
 
-export const useAdminAuth = () => {
+export function useAdminAuth() {
   const context = useContext(AdminAuthContext)
+
   if (!context) {
-    throw new Error('useAdminAuth must be used within AdminAuthProvider')
+    throw new Error(
+      'useAdminAuth must be used within AdminAuthProvider'
+    )
   }
+
   return context
 }

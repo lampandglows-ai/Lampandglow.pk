@@ -1,7 +1,11 @@
+'use client'
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  signInWithPopup,
+  GoogleAuthProvider,
   signOut,
   onAuthStateChanged,
   updateProfile as firebaseUpdateProfile,
@@ -24,7 +28,7 @@ export const AuthProvider = ({ children }) => {
           // Get user data from Firestore
           const userDocRef = doc(db, 'users', firebaseUser.uid);
           const userDocSnap = await getDoc(userDocRef);
-          
+
           const userData = {
             uid: firebaseUser.uid,
             email: firebaseUser.email,
@@ -142,7 +146,76 @@ export const AuthProvider = ({ children }) => {
       throw new Error(message);
     }
   };
+  const signInWithGoogle = async () => {
+    try {
+      setError(null);
 
+      const provider = new GoogleAuthProvider();
+
+      provider.setCustomParameters({
+        prompt: 'select_account',
+      });
+
+      const result = await signInWithPopup(auth, provider);
+      const firebaseUser = result.user;
+
+      const userDocRef = doc(db, 'users', firebaseUser.uid);
+      const userDocSnap = await getDoc(userDocRef);
+
+      // First Google login: create customer document
+      if (!userDocSnap.exists()) {
+        const displayName = firebaseUser.displayName || '';
+        const nameParts = displayName.trim().split(/\s+/);
+
+        const firstName = nameParts[0] || '';
+        const lastName = nameParts.slice(1).join(' ');
+
+        await setDoc(userDocRef, {
+          uid: firebaseUser.uid,
+          email: firebaseUser.email || '',
+          displayName,
+          firstName,
+          lastName,
+          photoURL: firebaseUser.photoURL || '',
+          createdAt: new Date().toISOString(),
+          role: 'user',
+          authProvider: 'google',
+        });
+      }
+
+      const updatedUserDoc = await getDoc(userDocRef);
+
+      const userData = {
+        uid: firebaseUser.uid,
+        email: firebaseUser.email,
+        displayName: firebaseUser.displayName,
+        photoURL: firebaseUser.photoURL,
+        ...updatedUserDoc.data(),
+      };
+
+      setUser(userData);
+      localStorage.setItem('user', JSON.stringify(userData));
+
+      return { user: userData };
+    } catch (err) {
+      console.error('Google sign-in error:', err);
+
+      let message = 'Google sign-in failed. Please try again.';
+
+      if (err.code === 'auth/popup-closed-by-user') {
+        message = 'Google sign-in was cancelled.';
+      } else if (err.code === 'auth/popup-blocked') {
+        message = 'Google sign-in popup was blocked by your browser.';
+      } else if (err.code === 'auth/unauthorized-domain') {
+        message = 'This domain is not authorized for Google sign-in.';
+      } else if (err.message) {
+        message = err.message;
+      }
+
+      setError(message);
+      throw new Error(message);
+    }
+  };
   const logout = async () => {
     try {
       setError(null);
@@ -163,11 +236,35 @@ export const AuthProvider = ({ children }) => {
       if (!firebaseUser) throw new Error('No user logged in');
 
       // Update Firebase profile if displayName is provided
-      if (profileData.displayName) {
-        await firebaseUpdateProfile(firebaseUser, {
-          displayName: profileData.displayName,
-          photoURL: profileData.photoURL || firebaseUser.photoURL,
-        });
+      const hasDisplayName = Object.prototype.hasOwnProperty.call(
+        profileData,
+        'displayName'
+      )
+
+      const hasPhotoURL = Object.prototype.hasOwnProperty.call(
+        profileData,
+        'photoURL'
+      )
+
+      // Keep Firebase Auth profile in sync with Firestore.
+      // Property checks are important so photoURL can also be cleared.
+      if (hasDisplayName || hasPhotoURL) {
+        const authProfileUpdates = {}
+
+        if (hasDisplayName) {
+          authProfileUpdates.displayName =
+            profileData.displayName || null
+        }
+
+        if (hasPhotoURL) {
+          authProfileUpdates.photoURL =
+            profileData.photoURL || null
+        }
+
+        await firebaseUpdateProfile(
+          firebaseUser,
+          authProfileUpdates
+        )
       }
 
       // Update Firestore user document
@@ -195,6 +292,8 @@ export const AuthProvider = ({ children }) => {
     error,
     signup,
     signin,
+    signInWithGoogle,
+
     logout,
     updateProfile,
     isAdmin,

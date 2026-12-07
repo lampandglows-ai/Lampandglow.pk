@@ -1,91 +1,321 @@
-import { Link } from 'react-router-dom'
-import { ShoppingCart, Heart } from 'lucide-react'
+'use client'
+
+import { Link } from '@/lib/navigation'
+import { Heart, ShoppingBag } from 'lucide-react'
 import { getDiscountInfo } from '../utils/discountHelpers.js'
 import { slugify } from '../utils/slugify.js'
 
 const formatPricePKR = (value) => {
   if (typeof value !== 'number' || Number.isNaN(value)) return ''
+
   return new Intl.NumberFormat('en-PK', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    maximumFractionDigits: 0,
   }).format(value)
 }
 
-export default function ProductCard({ product, onAddToCart, onToggleWishlist, isInWishlist }) {
-  const { hasDiscount, originalPrice, discountedPrice, discountPercent } = getDiscountInfo(product)
-  const inWishlist = isInWishlist ? isInWishlist(product.id) : false
+export default function ProductCard({
+  product,
+  onAddToCart,
+  onToggleWishlist,
+  isInWishlist,
+}) {
+  const {
+    hasDiscount,
+    originalPrice,
+    discountedPrice,
+    discountPercent,
+  } = getDiscountInfo(product)
+
+  const inWishlist = isInWishlist
+    ? isInWishlist(product.id)
+    : false
+
+  const isOutOfStock =
+    product.stock !== undefined &&
+    Number(product.stock) <= 0
+
+  const images = Array.isArray(product.images)
+    ? product.images.filter(Boolean)
+    : []
+
+  const primaryImage =
+    product.image ||
+    images[0] ||
+    ''
+
+  const variants = Array.isArray(
+    product.productDetails?.colorVariants,
+  )
+    ? product.productDetails.colorVariants
+    : []
+
+  const visibleVariants = variants.slice(0, 3)
+  const remainingVariants = Math.max(
+    variants.length - 3,
+    0,
+  )
+
+  const productUrl = `/products/${slugify(product.name)}`
 
   return (
-    <Link
-      to={`/products/${slugify(product.name)}`}
-      className="group block overflow-hidden rounded-3xl bg-white ring-1 ring-stone-200 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md hover:ring-[#FFD400]/30/70 motion-reduce:transform-none motion-reduce:transition-none"
+    <article
+      className="
+        group
+        flex h-full flex-col
+        overflow-hidden
+        rounded-2xl
+        border border-[#E9DFD5]
+        bg-[#FFFCF9]
+        shadow-[0_3px_16px_rgba(75,45,20,0.045)]
+        transition-all duration-300
+        hover:-translate-y-[3px]
+        hover:border-[#D8C1AB]
+        hover:shadow-[0_14px_34px_rgba(75,45,20,0.10)]
+      "
     >
-      <div className="relative aspect-[3/4] overflow-hidden bg-stone-100">
-        {product.isNewArrival && (
-          <span className="absolute left-0 top-0 z-10 bg-[#5A2D0C] px-2 py-1 text-xs font-semibold text-white">
-            New Arrival
-          </span>
+      {/* IMAGE */}
+      <Link
+        to={productUrl}
+        className="
+          relative block aspect-square overflow-hidden
+          bg-[#F3EEE8]
+        "
+      >
+        {primaryImage ? (
+          <img
+            src={primaryImage}
+            alt={product.name}
+            loading="lazy"
+            className="
+              h-full w-full object-cover
+              transition-transform duration-500 ease-out
+              group-hover:scale-[1.035]
+            "
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center text-xs text-stone-400">
+            No image
+          </div>
         )}
-        {hasDiscount ? (
-          <span
-            className={`absolute left-0 z-10 bg-[#E53935] px-2 py-1 text-xs font-semibold text-white ${
-              product.isNewArrival ? 'top-7' : 'top-0'
-            }`}
-          >
-            -{discountPercent}%
-          </span>
-        ) : null}
-        <img
-          src={product.image}
-          alt={product.name}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none"
-          loading="lazy"
-        />
 
+        {/* SUBTLE IMAGE SHADE */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/[0.04] via-transparent to-transparent" />
+
+        {/* BADGES */}
+        <div className="absolute left-2.5 top-2.5 z-10 flex flex-col gap-1.5">
+          {product.isNewArrival && (
+            <span
+              className="
+                w-fit rounded-full
+                border border-white/20
+                bg-[#5A3422]/95
+                px-2.5 py-1
+                text-[9px] font-semibold uppercase
+                tracking-[0.12em] text-white
+                shadow-sm backdrop-blur
+              "
+            >
+              New
+            </span>
+          )}
+
+          {hasDiscount && (
+            <span
+              className="
+                w-fit rounded-full
+                bg-[#B6533C]
+                px-2.5 py-1
+                text-[9px] font-semibold
+                text-white shadow-sm
+              "
+            >
+              -{discountPercent}%
+            </span>
+          )}
+        </div>
+
+        {/* WISHLIST */}
         <button
           type="button"
           onClick={(e) => {
             e.preventDefault()
             e.stopPropagation()
-            onAddToCart && onAddToCart(product)
+            onToggleWishlist?.(product)
           }}
-          className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-center gap-2 bg-stone-900/90 text-white text-xs sm:text-sm font-semibold py-2.5 translate-y-full opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 hover:bg-[#5A2D0C] motion-reduce:transition-none"
+          aria-label={
+            inWishlist
+              ? 'Remove from wishlist'
+              : 'Add to wishlist'
+          }
+          className="
+            absolute right-2.5 top-2.5 z-20
+            flex h-9 w-9 items-center justify-center
+            rounded-full
+            border border-white/70
+            bg-white/90
+            text-[#66564B]
+            shadow-[0_4px_14px_rgba(0,0,0,0.08)]
+            backdrop-blur-md
+            transition-all duration-200
+            hover:scale-105
+            hover:border-[#DABAA0]
+            hover:text-[#8A562F]
+          "
         >
-          <ShoppingCart className="w-4 h-4" />
-          Add to Cart
+          <Heart
+            size={16}
+            strokeWidth={1.8}
+            fill={inWishlist ? 'currentColor' : 'none'}
+            className={
+              inWishlist
+                ? 'text-[#A24E37]'
+                : 'text-[#66564B]'
+            }
+          />
         </button>
-      </div>
 
-      <div className="px-4 pt-4 pb-3">
-        <h3 className="text-sm font-semibold text-stone-900 leading-snug line-clamp-2 min-h-10">{product.name}</h3>
-
-        <div className="mt-2 flex min-h-7 items-center justify-between gap-2 text-sm">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            {hasDiscount ? (
-              <span className="text-stone-600 line-through">
-                Rs.{formatPricePKR(originalPrice)}
-              </span>
-            ) : null}
-            <span className="font-semibold text-orange-700">Rs.{formatPricePKR(discountedPrice)}</span>
+        {/* OUT OF STOCK */}
+        {isOutOfStock && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/55 backdrop-blur-[1px]">
+            <span className="rounded-full bg-[#30261F] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-white shadow-sm">
+              Out of Stock
+            </span>
           </div>
+        )}
+      </Link>
 
+      {/* CONTENT */}
+      <div className="flex flex-1 flex-col p-3">
+        {/* CATEGORY */}
+        {product.category && (
+          <p
+            className="
+              mb-1.5 truncate
+              text-[9px] font-semibold uppercase
+              tracking-[0.14em]
+              text-[#A07859]
+            "
+          >
+            {product.category}
+          </p>
+        )}
+
+        {/* TITLE */}
+        <Link to={productUrl}>
+          <h3
+            className="
+  line-clamp-2 min-h-[36px]
+  text-[13px] font-semibold uppercase
+  leading-[1.5]
+  tracking-[0.02em]
+  text-[#30251E]
+  transition-colors duration-200
+  group-hover:text-[#6A3E22]
+  sm:text-[13.5px]
+"
+          >
+            {product.name}
+          </h3>
+        </Link>
+
+        {/* PRICE */}
+        <div className="mt-2 flex min-h-[22px] flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span
+            className={`text-[14px] font-bold tracking-[-0.01em] ${hasDiscount
+              ? 'text-[#A64735]'
+              : 'text-[#33271F]'
+              }`}
+          >
+            PKR {formatPricePKR(discountedPrice)}
+          </span>
+
+          {hasDiscount && (
+            <span className="text-[10px] font-medium text-[#AAA096] line-through">
+              PKR {formatPricePKR(originalPrice)}
+            </span>
+          )}
+        </div>
+
+        {/* COLORS */}
+        <div className="mt-2 min-h-[20px]">
+          {visibleVariants.length > 0 && (
+            <div className="flex items-center gap-1.5">
+              {visibleVariants.map(
+                (variant, index) => (
+                  <div
+                    key={`${variant.name || 'variant'
+                      }-${index}`}
+                    title={variant.name || 'Color'}
+                    className="
+                     h-[18px] w-[18px]
+                      overflow-hidden
+                      rounded-full
+                      border border-[#D9CFC5]
+                      bg-white
+                      p-[2px]
+                      shadow-[0_1px_3px_rgba(0,0,0,0.06)]
+                    "
+                  >
+                    {variant.image ? (
+                      <img
+                        src={variant.image}
+                        alt={variant.name || ''}
+                        loading="lazy"
+                        className="h-full w-full rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="h-full w-full rounded-full bg-stone-300" />
+                    )}
+                  </div>
+                ),
+              )}
+
+              {remainingVariants > 0 && (
+                <span className="ml-0.5 text-[9px] font-semibold text-[#8E7B6B]">
+                  +{remainingVariants}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* CART */}
+        <div className="mt-auto pt-2.5">
           <button
             type="button"
+            disabled={isOutOfStock}
             onClick={(e) => {
               e.preventDefault()
               e.stopPropagation()
-              onToggleWishlist && onToggleWishlist(product)
+
+              if (!isOutOfStock) {
+                onAddToCart?.(product)
+              }
             }}
-            aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
-            className="flex-shrink-0 inline-flex h-7 w-7 items-center justify-center rounded-full transition-transform duration-200 hover:scale-110"
+            className={`
+              flex w-full items-center justify-center gap-2
+              rounded-xl
+         px-3 py-2
+              text-[11px] font-semibold
+              tracking-[0.025em]
+              transition-all duration-200
+              ${isOutOfStock
+                ? 'cursor-not-allowed border border-stone-200 bg-stone-100 text-stone-400'
+                : 'bg-[#5A3422] text-white shadow-[0_5px_14px_rgba(90,52,34,0.16)] hover:bg-[#452719] hover:shadow-[0_7px_18px_rgba(90,52,34,0.22)] active:scale-[0.985]'
+              }
+            `}
           >
-            <Heart
-              className={`w-4 h-4 transition-colors ${inWishlist ? 'text-red-500' : 'text-stone-400 hover:text-red-400'}`}
-              fill={inWishlist ? 'currentColor' : 'none'}
+            <ShoppingBag
+              size={15}
+              strokeWidth={1.8}
             />
+
+            {isOutOfStock
+              ? 'Out of Stock'
+              : 'Add to Cart'}
           </button>
         </div>
       </div>
-    </Link>
+    </article>
   )
 }

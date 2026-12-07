@@ -1,4 +1,5 @@
-import { db, storage } from './firebase';
+import { db } from './firebase';
+
 import {
   collection,
   getDocs,
@@ -10,18 +11,25 @@ import {
   query,
   orderBy,
 } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+
+import { uploadToXcdn } from './xcdnUpload';
+
+const COLLECTION_NAME = 'heroBanners';
 
 export const heroBannersService = {
   getAllBanners: async () => {
     try {
-      const q = query(collection(db, 'heroBanners'), orderBy('displayOrder', 'asc'));
-      const querySnapshot = await getDocs(q);
-      const banners = [];
-      querySnapshot.forEach((doc) => {
-        banners.push({ id: doc.id, ...doc.data() });
-      });
-      return banners;
+      const q = query(
+        collection(db, COLLECTION_NAME),
+        orderBy('displayOrder', 'asc')
+      );
+
+      const snapshot = await getDocs(q);
+
+      return snapshot.docs.map((item) => ({
+        id: item.id,
+        ...item.data(),
+      }));
     } catch (error) {
       console.error('Error getting hero banners:', error);
       throw error;
@@ -30,81 +38,130 @@ export const heroBannersService = {
 
   getActiveBanners: async () => {
     try {
-      const q = query(collection(db, 'heroBanners'), orderBy('displayOrder', 'asc'));
-      const querySnapshot = await getDocs(q);
-      const banners = [];
-      querySnapshot.forEach((doc) => {
-        const data = doc.data();
-        if (data.isActive) {
-          banners.push({ id: doc.id, ...data });
-        }
-      });
-      return banners;
+      const q = query(
+        collection(db, COLLECTION_NAME),
+        orderBy('displayOrder', 'asc')
+      );
+
+      const snapshot = await getDocs(q);
+
+      return snapshot.docs
+        .map((item) => ({
+          id: item.id,
+          ...item.data(),
+        }))
+        .filter((banner) => banner.isActive);
     } catch (error) {
-      console.error('Error getting active banners:', error);
+      console.error('Error getting active hero banners:', error);
       throw error;
     }
   },
 
   getBannerById: async (id) => {
     try {
-      const docRef = doc(db, 'heroBanners', id);
-      const docSnap = await getDoc(docRef);
-      if (docSnap.exists()) {
-        return { id: docSnap.id, ...docSnap.data() };
+      const ref = doc(db, COLLECTION_NAME, id);
+      const snapshot = await getDoc(ref);
+
+      if (!snapshot.exists()) {
+        throw new Error('Banner not found');
       }
-      throw new Error('Banner not found');
+
+      return {
+        id: snapshot.id,
+        ...snapshot.data(),
+      };
     } catch (error) {
-      console.error('Error getting banner:', error);
+      console.error('Error getting hero banner:', error);
       throw error;
     }
   },
 
   createBanner: async (data) => {
     try {
-      const docRef = await addDoc(collection(db, 'heroBanners'), {
+      const payload = {
         ...data,
         createdAt: new Date().toISOString(),
-      });
-      return { id: docRef.id, ...data };
+        updatedAt: new Date().toISOString(),
+      };
+
+      const ref = await addDoc(
+        collection(db, COLLECTION_NAME),
+        payload
+      );
+
+      return {
+        id: ref.id,
+        ...payload,
+      };
     } catch (error) {
-      console.error('Error creating banner:', error);
+      console.error('Error creating hero banner:', error);
       throw error;
     }
   },
 
   updateBanner: async (id, data) => {
     try {
-      const docRef = doc(db, 'heroBanners', id);
-      await updateDoc(docRef, {
+      const ref = doc(db, COLLECTION_NAME, id);
+
+      const payload = {
         ...data,
         updatedAt: new Date().toISOString(),
-      });
-      return { id, ...data };
+      };
+
+      await updateDoc(ref, payload);
+
+      return {
+        id,
+        ...payload,
+      };
     } catch (error) {
-      console.error('Error updating banner:', error);
+      console.error('Error updating hero banner:', error);
       throw error;
     }
   },
 
   deleteBanner: async (id) => {
     try {
-      await deleteDoc(doc(db, 'heroBanners', id));
+      await deleteDoc(
+        doc(db, COLLECTION_NAME, id)
+      );
+
       return { id };
     } catch (error) {
-      console.error('Error deleting banner:', error);
+      console.error('Error deleting hero banner:', error);
       throw error;
     }
   },
 
+  /**
+   * Uploads hero banner images to XCDN.
+   * Same uploader is used for both desktop
+   * and mobile banner images.
+   */
   uploadBannerImage: async (file) => {
+    if (!file) {
+      throw new Error('No banner image selected');
+    }
+
     try {
-      const storageRef = ref(storage, `heroBanners/${Date.now()}_${file.name}`);
-      await uploadBytes(storageRef, file);
-      const url = await getDownloadURL(storageRef);
+      const url = await uploadToXcdn(
+        file,
+        'heroBanners'
+      );
+
+      if (!url) {
+        throw new Error(
+          'XCDN did not return an image URL'
+        );
+      }
+
       return url;
     } catch (error) {
-      console.error('Error uploading banner image:', error);
+      console.error(
+        'Error uploading hero banner to XCDN:',
+        error
+      );
+
       throw error;
     }
   },

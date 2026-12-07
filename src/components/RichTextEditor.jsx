@@ -1,6 +1,9 @@
+'use client'
+
 import { useId, useRef, useState } from 'react'
-import ReactQuill from 'react-quill-new'
-import 'react-quill-new/dist/quill.snow.css'
+import dynamic from 'next/dynamic'
+
+const ReactQuill = dynamic(() => import('react-quill-new'), { ssr: false })
 import {
   Undo2, Redo2, Bold, Italic, Underline, AlignLeft, AlignCenter, AlignRight,
   AlignJustify, List, ListOrdered, IndentDecrease, IndentIncrease, Link as LinkIcon,

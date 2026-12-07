@@ -285,8 +285,8 @@ All admin pages protected with:
 1. Navigate to `/admin/login`
 2. Enter credentials from `.env` file:
    ```
-   VITE_ADMIN_EMAIL=admin@lampandglow.com
-   VITE_ADMIN_PASSWORD=your_password
+   NEXT_PUBLIC_ADMIN_EMAIL=admin@lampandglow.com
+   NEXT_PUBLIC_ADMIN_PASSWORD=your_password
    ```
 3. Access any admin route
 
@@ -373,7 +373,7 @@ Average Order: Rs.5,000
 
 ## 🔧 TECHNICAL STACK
 
-- **Frontend**: React + Vite
+- **Frontend**: Next.js + React
 - **Database**: Firebase Firestore
 - **Storage**: Firebase Storage
 - **UI Framework**: Tailwind CSS

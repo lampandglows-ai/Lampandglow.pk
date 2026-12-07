@@ -200,15 +200,15 @@ Pending → Shipped → Delivered
 ### Access
 - **Login Route**: `/admin/login`
 - **Credentials**: From `.env` file
-  - `VITE_ADMIN_EMAIL`
-  - `VITE_ADMIN_PASSWORD`
+  - `NEXT_PUBLIC_ADMIN_EMAIL`
+  - `NEXT_PUBLIC_ADMIN_PASSWORD`
 - **Session**: Stored in `localStorage`
 - **Protection**: All admin routes require login
 
 ### Environment Setup
 ```env
-VITE_ADMIN_EMAIL=admin@lampandglow.com
-VITE_ADMIN_PASSWORD=your_secure_password
+NEXT_PUBLIC_ADMIN_EMAIL=admin@lampandglow.com
+NEXT_PUBLIC_ADMIN_PASSWORD=your_secure_password
 ```
 
 ---
