@@ -1382,7 +1382,7 @@ export default function Footer({
           aria-hidden="true"
           className="pointer-events-none select-none overflow-hidden pb-3 pt-5 text-center"
         >
-          <div className="relative inline-block whitespace-nowrap text-[clamp(1.5rem,7vw,12rem)] sm:text-[clamp(3.6rem,10vw,12rem)] font-medium leading-[0.8] tracking-[-0.065em]">            <span className="absolute inset-0 animate-[pulse_3.2s_ease-in-out_infinite] text-[#D8A15F]/40 blur-[14px] [text-shadow:0_0_18px_rgba(216,161,95,0.5),0_0_42px_rgba(216,161,95,0.35),0_0_78px_rgba(216,161,95,0.2)]">
+          <div className="relative inline-block whitespace-nowrap text-[clamp(1.5rem,7vw,12rem)] sm:text-[clamp(3.6rem,10vw,12rem)] 2xl:text-[min(9vw,10.5rem)] font-medium leading-[0.8] tracking-[-0.065em]">         <span className="absolute inset-0 animate-[pulse_3.2s_ease-in-out_infinite] text-[#D8A15F]/40 blur-[14px] [text-shadow:0_0_18px_rgba(216,161,95,0.5),0_0_42px_rgba(216,161,95,0.35),0_0_78px_rgba(216,161,95,0.2)]">
             LAMP AND GLOW
             PK
           </span>
