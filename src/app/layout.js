@@ -5,7 +5,7 @@ import 'react-quill-new/dist/quill.snow.css'
 import Providers from '@/components/Providers'
 import SiteChrome from '@/components/SiteChrome'
 import { siteUrl } from '@/lib/seo'
-
+// Search console
 export const metadata = {
   metadataBase: new URL(siteUrl),
 
