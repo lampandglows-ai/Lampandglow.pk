@@ -8,6 +8,11 @@ import { siteUrl } from '@/lib/seo'
 
 export const metadata = {
   metadataBase: new URL(siteUrl),
+
+  verification: {
+    google: 'P_1cDl4nKQg9X_WkwU_cHNx-xhAYsq_76UduOsLgo34',
+  },
+
   title: {
     default: 'Lamp & Glow | Handcrafted Lighting & Decor',
     template: '%s | Lamp & Glow',
