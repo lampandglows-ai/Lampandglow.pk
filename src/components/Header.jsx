@@ -1161,7 +1161,7 @@ const Header = forwardRef(function Header(
               <div
                 className={classNames(
                   'flex h-[74px] w-[74px] items-center justify-center overflow-hidden rounded-full border p-2',
-                  'backdrop-blur-md transition-all duration-300',
+                  'transition-all duration-300',
                   'group-hover:scale-[1.03]',
                   showTransparent
                     ? 'border-white/40  shadow-[0_8px_28px_rgba(0,0,0,0.24)]'
