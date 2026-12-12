@@ -65,16 +65,16 @@ export default function ReviewsSection({
   ) => {
     event.preventDefault()
 
-    if (
-      !isLoggedIn ||
-      !user?.uid
-    ) {
-      window.alert(
-        'Please log in to submit a review.'
-      )
+    // if (
+    //   !isLoggedIn ||
+    //   !user?.uid
+    // ) {
+    //   window.alert(
+    //     'Please log in to submit a review.'
+    //   )
 
-      return
-    }
+    //   return
+    // }
 
     if (
       !reviewForm.comment
@@ -84,44 +84,46 @@ export default function ReviewsSection({
       return
     }
 
-    const success =
-      await handleSubmitReview({
-        productId:
-          reviewForm.productId,
 
-        userId:
-          user.uid,
+    const submitReview = async (event) => {
+      event.preventDefault()
 
-        name:
-          reviewForm.name.trim() ||
-          user.displayName ||
-          user.email ||
-          'Anonymous',
+      const cleanName = reviewForm.name.trim()
+      const cleanEmail = reviewForm.email.trim()
+      const cleanComment = reviewForm.comment.trim()
 
-        rating:
-          Number(
-            reviewForm.rating
-          ) || 5,
+      if (
+        !cleanName ||
+        !cleanEmail ||
+        !cleanComment ||
+        !reviewForm.productId
+      ) {
+        window.alert('Please complete all review fields.')
+        return
+      }
 
-        comment:
-          reviewForm.comment.trim(),
-
-        createdAt:
-          new Date().toISOString(),
-
-        isActive: true,
+      const success = await handleSubmitReview({
+        productId: reviewForm.productId,
+        name: cleanName,
+        email: cleanEmail,
+        rating: Number(reviewForm.rating) || 5,
+        comment: cleanComment,
+        createdAt: new Date().toISOString(),
+        isActive: false,
+        ...(user?.uid ? { userId: user.uid } : {}),
       })
 
-    if (success) {
-      setReviewForm(
-        (prev) => ({
+      if (success) {
+        setReviewForm((prev) => ({
           ...prev,
-
+          name: '',
+          email: '',
           rating: 5,
           comment: '',
-        })
-      )
+        }))
+      }
     }
+
   }
   return (
     <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 bg-[#F5F1EA]">
@@ -206,6 +208,30 @@ export default function ReviewsSection({
                     className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#FFD400]"
                   />
                 </div>
+
+                <div>
+                  <label
+                    className="block text-[11px] font-medium text-stone-600 mb-1"
+                    htmlFor="reviewerEmail"
+                  >
+                    Your email
+                  </label>
+                  <input
+                    id="reviewerEmail"
+                    type="email"
+                    required
+                    value={reviewForm.email}
+                    onChange={(e) =>
+                      setReviewForm((prev) => ({
+                        ...prev,
+                        email: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#FFD400]"
+                    placeholder="you@example.com"
+                  />
+                </div>
+
                 <div>
                   <label className="block text-[11px] font-medium text-stone-600 mb-1" htmlFor="rating">
                     Rating

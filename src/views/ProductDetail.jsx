@@ -81,7 +81,12 @@ export default function ProductDetail({ products, onAddToCart, reviews, handleTo
   const [isMobile, setIsMobile] = useState(false)
   const [activeVideoIndex, setActiveVideoIndex] = useState(null)
   const [isPlayingVideo, setIsPlayingVideo] = useState(false)
-  const [localReviewForm, setLocalReviewForm] = useState({ rating: 5, comment: '' })
+  const [localReviewForm, setLocalReviewForm] = useState({
+    name: '',
+    email: '',
+    rating: 5,
+    comment: '',
+  })
   const [copied, setCopied] = useState(false)
   const [viewerCount, setViewerCount] = useState(22)
   const actionRef = useRef(null)
@@ -2474,7 +2479,7 @@ export default function ProductDetail({ products, onAddToCart, reviews, handleTo
                     )}
 
                     {/* Review Form */}
-                    {isLoggedIn && !hasUserReviewed && (
+                    {!hasUserReviewed && (
                       <div className="mt-7 rounded-2xl border border-[#3A2117]/10 bg-[#F7F4EF] p-5 sm:p-6">
                         <div className="mb-5">
                           <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8A654D]">
@@ -2486,45 +2491,81 @@ export default function ProductDetail({ products, onAddToCart, reviews, handleTo
                           </h4>
                         </div>
 
+
                         <form
-                          onSubmit={(e) => {
+                          onSubmit={async (e) => {
                             e.preventDefault()
 
-                            if (!localReviewForm.comment.trim() || !user) return
+                            const cleanName = localReviewForm.name.trim()
+                            const cleanEmail = localReviewForm.email.trim()
+                            const cleanComment = localReviewForm.comment.trim()
 
-                            const hasAlreadyReviewed = reviews.some(
-                              (r) =>
-                                r.productId === productId &&
-                                r.userId === user.uid
-                            )
-
-                            if (hasAlreadyReviewed) {
-                              alert('You have already reviewed this product.')
+                            if (!cleanName || !cleanEmail || !cleanComment) {
+                              alert('Please complete all review fields.')
                               return
                             }
 
-                            const newReview = {
-                              id: Date.now(),
-                              productId: productId,
-                              userId: user.uid,
-                              name:
-                                user.displayName ||
-                                user.email ||
-                                'Anonymous',
-                              rating: Number(localReviewForm.rating),
-                              comment: localReviewForm.comment.trim(),
+                            const success = await handleSubmitReview({
+                              productId,
+                              name: cleanName,
+                              email: cleanEmail,
+                              rating: Number(localReviewForm.rating) || 5,
+                              comment: cleanComment,
                               createdAt: new Date().toISOString(),
-                            }
-
-                            handleSubmitReview(newReview)
-
-                            setLocalReviewForm({
-                              rating: 5,
-                              comment: '',
+                              isActive: false,
+                              ...(user?.uid ? { userId: user.uid } : {}),
                             })
+
+                            if (success) {
+                              setLocalReviewForm({
+                                name: '',
+                                email: '',
+                                rating: 5,
+                                comment: '',
+                              })
+                            }
                           }}
                           className="space-y-5"
                         >
+
+                          <div>
+                            <label className="mb-2 block text-xs font-semibold text-[#4C3A31]">
+                              Your Name
+                            </label>
+                            <input
+                              type="text"
+                              value={localReviewForm.name}
+                              onChange={(e) =>
+                                setLocalReviewForm((prev) => ({
+                                  ...prev,
+                                  name: e.target.value,
+                                }))
+                              }
+                              required
+                              placeholder="Enter your name"
+                              className="w-full rounded-2xl border border-[#3A2117]/15 bg-[#FFFEFC] px-4 py-3 text-sm text-[#281912] outline-none focus:border-[#6B4228]"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="mb-2 block text-xs font-semibold text-[#4C3A31]">
+                              Your Email
+                            </label>
+                            <input
+                              type="email"
+                              value={localReviewForm.email}
+                              onChange={(e) =>
+                                setLocalReviewForm((prev) => ({
+                                  ...prev,
+                                  email: e.target.value,
+                                }))
+                              }
+                              required
+                              placeholder="you@example.com"
+                              className="w-full rounded-2xl border border-[#3A2117]/15 bg-[#FFFEFC] px-4 py-3 text-sm text-[#281912] outline-none focus:border-[#6B4228]"
+                            />
+                          </div>
+
                           <div>
                             <label className="mb-2 block text-xs font-semibold text-[#4C3A31]">
                               Your Rating
@@ -2584,8 +2625,11 @@ export default function ProductDetail({ products, onAddToCart, reviews, handleTo
 
                           <button
                             type="submit"
-                            disabled={!localReviewForm.comment.trim()}
-                            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#3A2117] px-7 py-2.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-[#4A2B1F] hover:shadow-[0_10px_24px_rgba(58,33,23,0.18)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 disabled:hover:shadow-none"
+                            disabled={
+                              !localReviewForm.name.trim() ||
+                              !localReviewForm.email.trim() ||
+                              !localReviewForm.comment.trim()
+                            } className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#3A2117] px-7 py-2.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-[#4A2B1F] hover:shadow-[0_10px_24px_rgba(58,33,23,0.18)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 disabled:hover:shadow-none"
                           >
                             Submit Review
                           </button>
@@ -2593,7 +2637,7 @@ export default function ProductDetail({ products, onAddToCart, reviews, handleTo
                       </div>
                     )}
 
-                    {!isLoggedIn && (
+                    {/* {!isLoggedIn && (
                       <div className="mt-7 rounded-2xl border border-[#3A2117]/10 bg-[#F7F4EF] px-5 py-7 text-center sm:p-7">
                         <p className="text-sm font-semibold text-[#281912]">
                           Want to share your experience?
@@ -2611,7 +2655,7 @@ export default function ProductDetail({ products, onAddToCart, reviews, handleTo
                           Log In to Review
                         </button>
                       </div>
-                    )}
+                    )} */}
 
                     {hasUserReviewed && (
                       <div className="mt-7 rounded-2xl border border-[#6B4228]/15 bg-[#F7F4EF] px-5 py-5 text-center sm:px-6">

@@ -225,6 +225,7 @@ export function AppStateProvider({
   ] = useState({
     productId: 1,
     name: '',
+    email: '',
     rating: 5,
     comment: '',
   })
@@ -1292,44 +1293,58 @@ export function AppStateProvider({
       }
     }
 
+
   const handleSubmitReview =
-    async (
-      newReview
-    ) => {
+    async (newReview) => {
       if (
-        !newReview?.comment ||
-        !user
+        !newReview?.name?.trim() ||
+        !newReview?.email?.trim() ||
+        !newReview?.comment?.trim() ||
+        !newReview?.productId
       ) {
+        window.alert(
+          'Please complete all review fields.'
+        )
         return false
       }
 
+      // Prevent duplicate reviews from logged-in users.
       if (
+        user?.uid &&
         reviews.some(
           (review) =>
-            review.productId ===
-            newReview.productId &&
-            review.userId ===
-            user.uid
+            review.productId === newReview.productId &&
+            review.userId === user.uid
         )
       ) {
         window.alert(
           'You have already reviewed this product.'
         )
-
         return false
       }
 
       try {
-        const savedReview =
-          await reviewsService.addReview(
-            newReview
-          )
+        const reviewToSave = {
+          ...newReview,
+          name: newReview.name.trim(),
+          email: newReview.email.trim(),
+          comment: newReview.comment.trim(),
+          rating: Number(newReview.rating) || 5,
+          ...(user?.uid ? { userId: user.uid } : {}),
+          // All new customer reviews require admin approval.
+          isActive: false,
+        }
 
-        setReviews(
-          (prev) => [
-            savedReview,
-            ...prev,
-          ]
+        const savedReview =
+          await reviewsService.addReview(reviewToSave)
+
+        setReviews((prev) => [
+          savedReview,
+          ...prev,
+        ])
+
+        window.alert(
+          'Thank you! Your review has been submitted for approval.'
         )
 
         return true
@@ -1346,6 +1361,7 @@ export function AppStateProvider({
         return false
       }
     }
+
 
   function handleNavigate(
     section
