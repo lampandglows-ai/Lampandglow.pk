@@ -88,14 +88,12 @@ export default function HomeHandpickCollection({
                     <div className="mt-8 sm:mt-10">
                       <button
                         type="button"
-                        // onClick={() =>
-                        //   onAction && onAction(slide.buttonAction)
-                        // }
-
                         onClick={() => {
-                          if (slide.buttonAction) {
-                            window.location.href = slide.buttonAction
+                          if (slide.buttonAction.type === 'url') {
+                            window.location.href = slide.buttonAction.value;
+                            return;
                           }
+                          onAction && onAction(slide.buttonAction);
                         }}
                         className="group/btn inline-flex min-h-[48px] items-center justify-center gap-3 rounded-full bg-[#4A2C1A] px-7 py-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#FFF9F4] shadow-[0_10px_30px_rgba(74,44,26,0.14)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#351F12] hover:shadow-[0_14px_36px_rgba(74,44,26,0.22)] focus:outline-none focus:ring-2 focus:ring-[#B98255]/50 focus:ring-offset-2 focus:ring-offset-[#FFFCF9] sm:px-8"
                       >
