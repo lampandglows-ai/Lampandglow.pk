@@ -7,6 +7,7 @@ import { getDiscountInfo } from '../utils/discountHelpers.js'
 import { slugify, resolveCategoryName } from '../utils/slugify.js'
 import useCategories from '../hooks/useCategories.js'
 import ProductCard from '../components/ProductCard.jsx'
+import CustomerReviewForm from '../components/CustomerReviewForm.jsx'
 /* ────────── helper: accordion chevron icon ────────── */
 function ChevronDown({ open }) {
   return (
@@ -81,12 +82,6 @@ export default function ProductDetail({ products, onAddToCart, reviews, handleTo
   const [isMobile, setIsMobile] = useState(false)
   const [activeVideoIndex, setActiveVideoIndex] = useState(null)
   const [isPlayingVideo, setIsPlayingVideo] = useState(false)
-  const [localReviewForm, setLocalReviewForm] = useState({
-    name: '',
-    email: '',
-    rating: 5,
-    comment: '',
-  })
   const [copied, setCopied] = useState(false)
   const [viewerCount, setViewerCount] = useState(22)
   const actionRef = useRef(null)
@@ -2439,6 +2434,15 @@ export default function ProductDetail({ products, onAddToCart, reviews, handleTo
                               {review.comment}
                             </p>
 
+                            {(review.productImage || product.images?.[0] || product.image) && (
+                              <img
+                                src={review.productImage || product.images?.[0] || product.image}
+                                alt={review.productImage ? 'Review photo' : product.name}
+                                loading="lazy"
+                                className="mt-4 max-h-48 w-auto max-w-full rounded-xl border border-[#3A2117]/10 bg-[#F7F4EF] object-contain"
+                              />
+                            )}
+
                             {/* Admin Reply */}
                             {review.adminReply && (
                               <div className="mt-5 rounded-2xl border border-[#6B4228]/15 bg-[#F7F4EF] p-4 sm:p-5">
@@ -2480,161 +2484,12 @@ export default function ProductDetail({ products, onAddToCart, reviews, handleTo
 
                     {/* Review Form */}
                     {!hasUserReviewed && (
-                      <div className="mt-7 rounded-2xl border border-[#3A2117]/10 bg-[#F7F4EF] p-5 sm:p-6">
-                        <div className="mb-5">
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8A654D]">
-                            Your Experience
-                          </p>
-
-                          <h4 className="mt-1 text-lg font-semibold text-[#281912]">
-                            Write a Review
-                          </h4>
-                        </div>
-
-
-                        <form
-                          onSubmit={async (e) => {
-                            e.preventDefault()
-
-                            const cleanName = localReviewForm.name.trim()
-                            const cleanEmail = localReviewForm.email.trim()
-                            const cleanComment = localReviewForm.comment.trim()
-
-                            if (!cleanName || !cleanEmail || !cleanComment) {
-                              alert('Please complete all review fields.')
-                              return
-                            }
-
-                            const success = await handleSubmitReview({
-                              productId,
-                              name: cleanName,
-                              email: cleanEmail,
-                              rating: Number(localReviewForm.rating) || 5,
-                              comment: cleanComment,
-                              createdAt: new Date().toISOString(),
-                              isActive: false,
-                              ...(user?.uid ? { userId: user.uid } : {}),
-                            })
-
-                            if (success) {
-                              setLocalReviewForm({
-                                name: '',
-                                email: '',
-                                rating: 5,
-                                comment: '',
-                              })
-                            }
-                          }}
-                          className="space-y-5"
-                        >
-
-                          <div>
-                            <label className="mb-2 block text-xs font-semibold text-[#4C3A31]">
-                              Your Name
-                            </label>
-                            <input
-                              type="text"
-                              value={localReviewForm.name}
-                              onChange={(e) =>
-                                setLocalReviewForm((prev) => ({
-                                  ...prev,
-                                  name: e.target.value,
-                                }))
-                              }
-                              required
-                              placeholder="Enter your name"
-                              className="w-full rounded-2xl border border-[#3A2117]/15 bg-[#FFFEFC] px-4 py-3 text-sm text-[#281912] outline-none focus:border-[#6B4228]"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="mb-2 block text-xs font-semibold text-[#4C3A31]">
-                              Your Email
-                            </label>
-                            <input
-                              type="email"
-                              value={localReviewForm.email}
-                              onChange={(e) =>
-                                setLocalReviewForm((prev) => ({
-                                  ...prev,
-                                  email: e.target.value,
-                                }))
-                              }
-                              required
-                              placeholder="you@example.com"
-                              className="w-full rounded-2xl border border-[#3A2117]/15 bg-[#FFFEFC] px-4 py-3 text-sm text-[#281912] outline-none focus:border-[#6B4228]"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="mb-2 block text-xs font-semibold text-[#4C3A31]">
-                              Your Rating
-                            </label>
-
-                            <div className="flex items-center gap-1">
-                              {[1, 2, 3, 4, 5].map((star) => (
-                                <button
-                                  key={star}
-                                  type="button"
-                                  onClick={() =>
-                                    setLocalReviewForm((prev) => ({
-                                      ...prev,
-                                      rating: star,
-                                    }))
-                                  }
-                                  className="rounded-md p-0.5 transition-transform hover:scale-110 focus:outline-none"
-                                  aria-label={`${star} star${star === 1 ? '' : 's'}`}
-                                >
-                                  <svg
-                                    viewBox="0 0 24 24"
-                                    className={classNames(
-                                      'h-7 w-7 transition-colors',
-                                      star <= localReviewForm.rating
-                                        ? 'fill-current text-[#6B4228]'
-                                        : 'fill-transparent text-[#3A2117]/20'
-                                    )}
-                                    stroke="currentColor"
-                                    strokeWidth="1.5"
-                                  >
-                                    <path d="M12 17.27l-5.18 3.04 1.4-5.81-4.52-3.92 5.95-.5L12 4.5l2.35 5.58 5.95.5-4.52 3.92 1.4 5.81L12 17.27z" />
-                                  </svg>
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-
-                          <div>
-                            <label className="mb-2 block text-xs font-semibold text-[#4C3A31]">
-                              Your Review
-                            </label>
-
-                            <textarea
-                              value={localReviewForm.comment}
-                              onChange={(e) =>
-                                setLocalReviewForm((prev) => ({
-                                  ...prev,
-                                  comment: e.target.value,
-                                }))
-                              }
-                              rows={4}
-                              required
-                              className="w-full resize-none rounded-2xl border border-[#3A2117]/15 bg-[#FFFEFC] px-4 py-3 text-sm leading-6 text-[#281912] outline-none placeholder:text-[#9A8B82] focus:border-[#6B4228] focus:ring-4 focus:ring-[#6B4228]/[0.07]"
-                              placeholder="Share your experience with this product..."
-                            />
-                          </div>
-
-                          <button
-                            type="submit"
-                            disabled={
-                              !localReviewForm.name.trim() ||
-                              !localReviewForm.email.trim() ||
-                              !localReviewForm.comment.trim()
-                            } className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#3A2117] px-7 py-2.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-[#4A2B1F] hover:shadow-[0_10px_24px_rgba(58,33,23,0.18)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 disabled:hover:shadow-none"
-                          >
-                            Submit Review
-                          </button>
-                        </form>
-                      </div>
+                      <CustomerReviewForm
+                        key={`${productId}:${user?.uid || 'guest'}`}
+                        productId={productId}
+                        user={user}
+                        handleSubmitReview={handleSubmitReview}
+                      />
                     )}
 
                     {/* {!isLoggedIn && (

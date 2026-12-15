@@ -292,6 +292,7 @@ export default function ReviewsSection({
                 <ul className="py-2">
                   {sortedReviews.map((review, index) => {
                     const product = products.find((p) => p.id === review.productId)
+                    const reviewImage = review.productImage || product?.images?.[0] || product?.image
                     const tilt = TILTS[index % TILTS.length]
                     const initials = getInitials(review.name)
                     const avatarColor = getAvatarColor(review.name)
@@ -336,6 +337,15 @@ export default function ReviewsSection({
                             </span>
                           )}
                         </div>
+
+                        {reviewImage && (
+                          <img
+                            src={reviewImage}
+                            alt={review.productImage ? 'Review photo' : (product?.name || 'Reviewed product')}
+                            loading="lazy"
+                            className="mt-3 max-h-40 w-auto max-w-full rounded-xl border border-stone-200 object-contain"
+                          />
+                        )}
 
                         {review.adminReply && (
                           <div className="mt-4 rounded-2xl border border-[#DCCCBD] bg-[#F7F4EF] p-4">

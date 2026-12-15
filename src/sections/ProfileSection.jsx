@@ -322,6 +322,7 @@ export default function ProfileSection({
       <div className="space-y-4">
         {userReviews.map((review) => {
           const product = getReviewProduct(review)
+          const reviewImage = review.productImage || product?.images?.[0] || product?.image
 
           return (
             <div
@@ -330,17 +331,18 @@ export default function ProfileSection({
             >
               <div className={compact ? 'p-4' : 'p-5 sm:p-6'}>
                 <div className="flex items-start gap-3">
-                  {product?.image ? (
+                  {reviewImage ? (
                     <button
                       type="button"
+                      disabled={!product}
                       onClick={() =>
-                        navigate(`/products/${slugify(product.name)}`)
+                        product && navigate(`/products/${slugify(product.name)}`)
                       }
                       className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-[#EEE7E1]"
                     >
                       <img
-                        src={product.image}
-                        alt={product.name}
+                        src={reviewImage}
+                        alt={review.productImage ? 'Review photo' : (product?.name || 'Reviewed product')}
                         className="h-full w-full object-cover"
                       />
                     </button>
