@@ -65,6 +65,7 @@ export default function CartSection({
                         {item.product.category}
                       </p>
                       <h2 className="text-sm font-semibold text-stone-900">{item.product.name}</h2>
+                      {item.isPreorder === true && <p className="text-xs font-semibold text-amber-700">Pre-Order · delivery date to be confirmed</p>}
                       {item.bulbOption && (
                         <p className="text-[11px] text-stone-600">{item.bulbOption}</p>
                       )}

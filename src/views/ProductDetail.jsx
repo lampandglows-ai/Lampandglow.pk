@@ -250,7 +250,8 @@ export default function ProductDetail({ products, onAddToCart, reviews, handleTo
     }
   }, [isImageLightboxOpen])
   // ── Derived data (safe with optional chaining so they work even when product is undefined) ──
-  const stock = typeof product?.stock === 'number' ? product.stock : 0
+  const rawStock = Number(product?.stock ?? 0)
+  const stock = Number.isFinite(rawStock) ? Math.max(0, rawStock) : 0
   const inStock = stock > 0
   const bulbOptions = Array.isArray(product?.bulbOptions) ? product.bulbOptions : []
   const sku = product?.sku || `LG-${String(product?.id ?? '0').padStart(4, '0')}`
@@ -651,14 +652,15 @@ export default function ProductDetail({ products, onAddToCart, reviews, handleTo
   const addQuantityToCart = (
     options = {}
   ) => {
-    if (!inStock) return
-    const count = Math.max(1, Math.min(quantity, Math.max(stock, 1)))
+    if (!inStock && options.preorder !== true) return
+    const count = Math.max(1, Math.min(quantity, inStock ? stock : 99))
     const payload = {
       product,
       bulbOption: selectedBulb || null,
       colorVariant: selectedColor || null,
       shadeColor: selectedShade || null,
       unitPrice: effectivePrice,
+      isPreorder: !inStock && options.preorder === true,
     }
     for (let i = 0; i < count; i += 1) {
       onAddToCart(
@@ -1169,8 +1171,8 @@ export default function ProductDetail({ products, onAddToCart, reviews, handleTo
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-stone-400 uppercase tracking-wide text-[11px]">Availability:</span>
-                  <span className={inStock ? 'text-emerald-600 font-semibold' : 'text-[#E53935] font-semibold'}>
-                    {inStock ? 'In Stock' : 'Out of Stock'}
+                  <span className={inStock ? 'text-emerald-600 font-semibold' : 'text-[#8A542C] font-semibold'}>
+                    {inStock ? 'In Stock' : 'Available for Pre-Order'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -1361,7 +1363,7 @@ export default function ProductDetail({ products, onAddToCart, reviews, handleTo
                   </div>
                   <button
                     type="button"
-                    onClick={() => setQuantity((prev) => Math.min(Math.max(stock, 99), prev + 1))}
+                    onClick={() => setQuantity((prev) => Math.min(inStock ? Math.max(stock, 1) : 99, prev + 1))}
                     className="h-12 w-12 grid place-items-center text-stone-600 text-lg transition-colors hover:bg-stone-50"
                     aria-label="Increase quantity"
                   >
@@ -1390,21 +1392,23 @@ export default function ProductDetail({ products, onAddToCart, reviews, handleTo
                 onClick={() => {
                   addQuantityToCart({
                     silent: true,
+                    preorder: !inStock,
                   })
-
-                  if (!inStock) return
-
                   navigate('/checkout')
                 }}
                 className={classNames(
                   'fill-btn fill-amber group relative mt-3 h-12 w-full overflow-hidden rounded-full border border-[#3A2117] bg-[#F7F1EA] text-[#3A2117] text-[12px] font-semibold uppercase tracking-[0.11em] transition-all duration-300 hover:-translate-y-0.5',
-                  !inStock && 'opacity-50 cursor-not-allowed',
                 )}
-                disabled={!inStock}
               >
                 <span className="fill-layer" aria-hidden="true" />
-                <span className="relative z-10 transition-colors group-hover:text-white">Buy It Now</span>
+                <span className="relative z-10 transition-colors group-hover:text-white">{inStock ? 'Buy It Now' : 'Pre-Order'}</span>
               </button>
+
+              {!inStock && (
+                <p className="mt-3 rounded-xl border border-[#D9C4AF] bg-[#F7F1EA] px-4 py-3 text-xs leading-5 text-[#6B4228]">
+                  This product is currently out of stock. Pre-order now and we will contact you to confirm availability and the delivery date.
+                </p>
+              )}
 
               {/* Share row — buttons are now wired to handleShare() */}
               <div className="mt-4 flex items-center gap-4">
@@ -2672,7 +2676,7 @@ export default function ProductDetail({ products, onAddToCart, reviews, handleTo
                   </div>
                   <button
                     type="button"
-                    onClick={() => setQuantity((prev) => Math.min(Math.max(stock, 99), prev + 1))}
+                    onClick={() => setQuantity((prev) => Math.min(inStock ? Math.max(stock, 1) : 99, prev + 1))}
                     className="h-11 w-11 grid place-items-center text-stone-600 text-lg transition-colors hover:bg-stone-50"
                     aria-label="Increase quantity"
                   >
@@ -2695,18 +2699,15 @@ export default function ProductDetail({ products, onAddToCart, reviews, handleTo
                 <button
                   type="button"
                   onClick={() => {
-                    addQuantityToCart()
-                    if (!inStock) return
+                    addQuantityToCart({ silent: true, preorder: !inStock })
                     navigate('/checkout')
                   }}
                   className={classNames(
                     'fill-btn fill-amber group relative h-11 flex-1 sm:flex-none px-8 overflow-hidden rounded-full border border-[#3A2117] bg-[#F7F1EA] text-[#3A2117] text-[12px] font-semibold uppercase tracking-[0.1em] whitespace-nowrap',
-                    !inStock && 'opacity-50 cursor-not-allowed',
                   )}
-                  disabled={!inStock}
                 >
                   <span className="fill-layer" aria-hidden="true" />
-                  <span className="relative z-10 transition-colors group-hover:text-white">Buy It Now</span>
+                  <span className="relative z-10 transition-colors group-hover:text-white">{inStock ? 'Buy It Now' : 'Pre-Order'}</span>
                 </button>
               </div>
             </div>

@@ -574,6 +574,9 @@ export default function CartPage({
                                 >
                                   {item.product?.name}
                                 </h3>
+                                {item.isPreorder === true && (
+                                  <p className="mt-1 text-xs font-semibold text-[#8A542C]">Pre-Order · delivery date to be confirmed</p>
+                                )}
                               </div>
 
                               <button

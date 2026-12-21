@@ -721,6 +721,8 @@ function buildOrderExportRows(orderList) {
                 productName
               ),
 
+            'Order Type': item?.isPreorder === true ? 'Pre-Order' : 'Standard',
+
             'Product ID':
               safeExportText(
                 item?.productId ||
@@ -2283,6 +2285,9 @@ export default function AdminOrdersPage() {
                                 }{' '}
                                 item(s)
                               </p>
+                              {order.items?.some((item) => item?.isPreorder === true) && (
+                                <span className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-1 text-[10px] font-semibold text-amber-800">Pre-Order</span>
+                              )}
                             </td>
 
                             <td className="px-5 py-4">
@@ -2424,6 +2429,9 @@ export default function AdminOrdersPage() {
                             <StatusIcon className="h-3 w-3" />
                             {getStatusLabel(order.status)}
                           </span>
+                          {order.items?.some((item) => item?.isPreorder === true) && (
+                            <span className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-semibold text-amber-800">Pre-Order</span>
+                          )}
 
                           <span className="text-xs font-semibold text-[#34241C]">
                             {formatPKR(order.total)}
@@ -2869,6 +2877,9 @@ export default function AdminOrdersPage() {
                                               ?.name ||
                                             'Product'}
                                         </h5>
+                                        {item.isPreorder === true && (
+                                          <p className="mt-1 text-xs font-semibold text-amber-800">Pre-Order · confirm delivery and allocate incoming stock manually</p>
+                                        )}
 
                                         <p className="mt-1 text-xs text-[#907C70]">
                                           Qty:{' '}

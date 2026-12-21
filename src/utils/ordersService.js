@@ -54,6 +54,8 @@ const getOrderProductQuantities = (
   }
 
   items.forEach((item) => {
+    // Pre-order lines never reserved stock, so never restore it.
+    if (item?.isPreorder === true) return;
     const productId = String(
       item?.productId || ''
     ).trim();
@@ -119,6 +121,8 @@ export const ordersService = {
        */
       const requestedByProduct =
         new Map();
+      const hasPreorder = items.some((item) => item?.isPreorder === true);
+      const inventoryAdjusted = items.some((item) => item?.isPreorder !== true);
 
       items.forEach((item) => {
         const productId = String(
@@ -141,12 +145,16 @@ export const ordersService = {
           );
         }
 
-        requestedByProduct.set(
-          productId,
-          (requestedByProduct.get(
-            productId
-          ) || 0) + quantity
-        );
+        const requested = requestedByProduct.get(productId) || {
+          quantity: 0,
+          preorderQuantity: 0,
+        };
+        if (item.isPreorder === true) {
+          requested.preorderQuantity += quantity;
+        } else {
+          requested.quantity += quantity;
+        }
+        requestedByProduct.set(productId, requested);
       });
 
       // Generate order ID before the transaction.
@@ -165,7 +173,7 @@ export const ordersService = {
 
           for (const [
             productId,
-            quantity,
+            { quantity, preorderQuantity },
           ] of requestedByProduct.entries()) {
             const productRef = doc(
               db,
@@ -193,12 +201,18 @@ export const ordersService = {
               productData?.stock || 0
             );
 
-            if (
-              !Number.isFinite(
-                currentStock
-              ) ||
-              currentStock < quantity
-            ) {
+            if (!Number.isFinite(currentStock)) {
+              throw new Error('Product stock could not be verified. Please try again.');
+            }
+
+            // Only currently out-of-stock products qualify for pre-order.
+            if (preorderQuantity > 0 && currentStock > 0) {
+              throw new Error(
+                `${productData?.name || 'Product'} is back in stock. Remove its pre-order from your cart and add it again from the product page.`
+              );
+            }
+
+            if (quantity > 0 && currentStock < quantity) {
               const productName =
                 productData?.name ||
                 'Product';
@@ -211,11 +225,13 @@ export const ordersService = {
               );
             }
 
-            productEntries.push({
-              ref: productRef,
-              currentStock,
-              quantity,
-            });
+            if (quantity > 0) {
+              productEntries.push({
+                ref: productRef,
+                currentStock,
+                quantity,
+              });
+            }
           }
 
           /*
@@ -284,10 +300,11 @@ export const ordersService = {
                   source: 'system',
                 },
               ],
-              inventoryAdjusted: true,
+              hasPreorder,
+              inventoryAdjusted,
 
               inventoryAdjustedAt:
-                serverTimestamp(),
+                inventoryAdjusted ? serverTimestamp() : null,
 
               inventoryRestored: false,
               createdAt:
@@ -310,7 +327,8 @@ export const ordersService = {
         paymentStatus:
           initialPaymentStatus,
 
-        inventoryAdjusted: true,
+        hasPreorder,
+        inventoryAdjusted,
       };
     } catch (error) {
       console.error(

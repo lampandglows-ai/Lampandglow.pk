@@ -1018,6 +1018,9 @@ export default function OrdersPage({
                                             >
                                               {name}
                                             </p>
+                                            {isObject && item.isPreorder === true && (
+                                              <p className="mt-1 text-[10px] font-semibold text-amber-600">Pre-Order · delivery date to be confirmed</p>
+                                            )}
 
                                             <p
                                               className={

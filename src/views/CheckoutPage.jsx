@@ -51,6 +51,8 @@ export default function CheckoutPage({
   handleRemoveFromCart,
 }) {
   const navigate = useNavigate()
+  const hasPreorder = cart?.some((item) => item.isPreorder === true) === true
+  const preorderDeliveryMessage = 'Delivery date to be confirmed for pre-order items.'
 
   const {
     user,
@@ -1453,8 +1455,7 @@ export default function CheckoutPage({
             'city',
 
           deliveryEstimate:
-            selectedShippingMethod.deliveryEstimate ||
-            '',
+            hasPreorder ? preorderDeliveryMessage : (selectedShippingMethod.deliveryEstimate || ''),
 
           description:
             selectedShippingMethod.description ||
@@ -1521,6 +1522,8 @@ export default function CheckoutPage({
 
             quantity:
               item.quantity,
+
+            isPreorder: item.isPreorder === true,
 
             unitPrice:
               item.unitPrice ??
@@ -1602,8 +1605,7 @@ export default function CheckoutPage({
           selectedShippingMethod.name,
 
         deliveryEstimate:
-          selectedShippingMethod.deliveryEstimate ||
-          '',
+          hasPreorder ? preorderDeliveryMessage : (selectedShippingMethod.deliveryEstimate || ''),
 
         total:
           checkoutGrandTotal,
@@ -1890,9 +1892,11 @@ export default function CheckoutPage({
                   <p className="mt-2 text-xs leading-5 text-[#7A6A60]">
                     Delivery to{' '}
                     {city}.
-                    {placedOrderSummary?.deliveryEstimate
-                      ? ` Estimated ${placedOrderSummary.deliveryEstimate}.`
-                      : ''}
+                    {placedOrderSummary?.items?.some((item) => item.isPreorder === true)
+                      ? ' Delivery date to be confirmed for pre-order items.'
+                      : placedOrderSummary?.deliveryEstimate
+                        ? ` Estimated ${placedOrderSummary.deliveryEstimate}.`
+                        : ''}
                   </p>
                 </div>
               </div>
@@ -2670,10 +2674,10 @@ export default function CheckoutPage({
                                         }
                                       </p>
 
-                                      {method.deliveryEstimate && (
+                                      {(hasPreorder || method.deliveryEstimate) && (
                                         <p className="mt-1 text-[10px] font-medium uppercase tracking-[0.08em] text-[#8A654D]">
                                           {
-                                            method.deliveryEstimate
+                                            hasPreorder ? preorderDeliveryMessage : method.deliveryEstimate
                                           }
                                         </p>
                                       )}
@@ -3197,10 +3201,10 @@ export default function CheckoutPage({
                             )}`}
                       </p>
 
-                      {selectedShippingMethod?.deliveryEstimate && (
+                      {(hasPreorder || selectedShippingMethod?.deliveryEstimate) && (
                         <p>
                           {
-                            selectedShippingMethod.deliveryEstimate
+                            hasPreorder ? preorderDeliveryMessage : selectedShippingMethod.deliveryEstimate
                           }
                         </p>
                       )}
@@ -3290,6 +3294,10 @@ export default function CheckoutPage({
                               ?.name ||
                               'Product'}
                           </p>
+
+                          {item.isPreorder === true && (
+                            <p className="mt-1 text-[10px] font-semibold text-[#8A542C]">Pre-Order · delivery date to be confirmed</p>
+                          )}
 
                           <p className="mt-1 text-[10px] text-[#8A7569]">
                             Qty{' '}

@@ -154,6 +154,7 @@ function normalizeItems(order) {
         }
 
         const options = [
+            item?.isPreorder === true ? 'Pre-Order - delivery date to be confirmed' : '',
             item?.colorVariant
                 ? `Color: ${optionValue(item.colorVariant)}`
                 : '',

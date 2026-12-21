@@ -943,7 +943,7 @@ export function AppStateProvider({
      * own cart line.
      */
     const id =
-      `${item.product.id}-${bulbKey}-${colorKey}-${shadeKey}`
+      `${item.product.id}-${bulbKey}-${colorKey}-${shadeKey}${item.isPreorder === true ? '-preorder' : ''}`
 
     setCart((prev) => {
       const existing =
@@ -978,6 +978,7 @@ export function AppStateProvider({
             item.product,
 
           quantity: 1,
+          isPreorder: item.isPreorder === true,
 
           bulbOption:
             item.bulbOption ||
@@ -1200,6 +1201,7 @@ export function AppStateProvider({
                   note: order.note,
                   paymentMethod: order.paymentMethod,
                   status: order.status,
+                  hasPreorder: order.hasPreorder === true,
                   items: order.items,
                   subtotal: order.subtotal,
                   discountAmount: order.discountAmount,

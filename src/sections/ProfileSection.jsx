@@ -571,7 +571,8 @@ export default function ProfileSection({
             </div>
             <div className="flex-1 min-w-0">
               <p className={`font-medium text-stone-900 truncate ${compact ? 'text-xs' : 'text-sm'}`}>
-                {order.items?.[0]?.productName || 'Order'}
+                {order.items?.[0]?.productName || order.items?.[0]?.name || 'Order'}
+                {order.items?.some((item) => item?.isPreorder === true) && ' · Pre-Order'}
               </p>
               <p className="text-[10px] text-stone-400 mt-0.5">
                 #{(order._id || order.id)?.substring(0, 8)} · {
@@ -847,7 +848,8 @@ export default function ProfileSection({
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <p className="truncate text-sm font-semibold text-[#281912]">
-                              {order.items?.[0]?.productName || 'Lamp & Glow Order'}
+                              {order.items?.[0]?.productName || order.items?.[0]?.name || 'Lamp & Glow Order'}
+                              {order.items?.some((item) => item?.isPreorder === true) && ' · Pre-Order'}
                             </p>
 
                             <p className="mt-1 text-[10px] text-[#9A8171]">
