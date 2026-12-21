@@ -13,6 +13,33 @@ import {
   orderBy,
 } from 'firebase/firestore';
 
+// Derive the cover from the gallery order on read, including older records
+// whose saved image field still points to the original upload order.
+const normalizeProductImages = (product) => {
+  const images = Array.isArray(product.images)
+    ? product.images.filter((url) => typeof url === 'string' && url.trim())
+    : [];
+  if (!images.length) {
+    return product;
+  }
+
+  const ordered = [];
+  const seen = new Set();
+  const add = (url) => {
+    if (images.includes(url) && !seen.has(url)) {
+      seen.add(url);
+      ordered.push(url);
+    }
+  };
+  if (Array.isArray(product.mediaOrder)) {
+    product.mediaOrder.forEach((item) => {
+      if (item?.type === 'image') add(item.url || item.src);
+    });
+  }
+  images.forEach(add);
+  return { ...product, images: ordered, image: ordered[0] };
+};
+
 export const productsService = {
   // Get all products
   getAllProducts: async () => {
@@ -20,10 +47,10 @@ export const productsService = {
       const querySnapshot = await getDocs(collection(db, 'products'));
       const products = [];
       querySnapshot.forEach((doc) => {
-        products.push({
+        products.push(normalizeProductImages({
           id: doc.id,
           ...doc.data(),
-        });
+        }));
       });
       return products;
     } catch (error) {
@@ -43,10 +70,10 @@ export const productsService = {
       const querySnapshot = await getDocs(q);
       const products = [];
       querySnapshot.forEach((doc) => {
-        products.push({
+        products.push(normalizeProductImages({
           id: doc.id,
           ...doc.data(),
-        });
+        }));
       });
       return products;
     } catch (error) {
@@ -68,10 +95,10 @@ export const productsService = {
       const querySnapshot = await getDocs(q);
       const products = [];
       querySnapshot.forEach((doc) => {
-        products.push({
+        products.push(normalizeProductImages({
           id: doc.id,
           ...doc.data(),
-        });
+        }));
       });
       return products;
     } catch (error) {
@@ -101,10 +128,10 @@ export const productsService = {
       const querySnapshot = await getDocs(q);
       const products = [];
       querySnapshot.forEach((doc) => {
-        products.push({
+        products.push(normalizeProductImages({
           id: doc.id,
           ...doc.data(),
-        });
+        }));
       });
       return products;
     } catch (error) {
@@ -155,10 +182,10 @@ export const productsService = {
       const docRef = doc(db, 'products', id);
       const docSnap = await getDoc(docRef);
       if (docSnap.exists()) {
-        return {
+        return normalizeProductImages({
           id: docSnap.id,
           ...docSnap.data(),
-        };
+        });
       } else {
         throw new Error('Product not found');
       }
@@ -178,10 +205,10 @@ export const productsService = {
       const querySnapshot = await getDocs(q);
       const products = [];
       querySnapshot.forEach((doc) => {
-        products.push({
+        products.push(normalizeProductImages({
           id: doc.id,
           ...doc.data(),
-        });
+        }));
       });
       return products;
     } catch (error) {

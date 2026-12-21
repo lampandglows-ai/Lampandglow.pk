@@ -353,7 +353,11 @@ export default function AdminProductsPage() {
         nextOrder[index],
       ]
 
-      return { ...prev, mediaOrder: nextOrder }
+      return {
+        ...prev,
+        images: nextOrder.filter((item) => item.type === 'image').map((item) => item.url),
+        mediaOrder: nextOrder,
+      }
     })
   }
 
@@ -397,24 +401,23 @@ export default function AdminProductsPage() {
 
     try {
       // Migrate any base64 images to Storage URLs before saving
-      let finalImages = formData.images
-      if (finalImages.some((img) => img.startsWith('data:'))) {
-        finalImages = await Promise.all(
-          finalImages.map(async (img) => {
-            if (img.startsWith('data:')) {
-              return uploadBase64Image(img)
-            }
-            return img
-          })
-        )
-      }
-
       const finalVideos = Array.isArray(formData.videos) ? formData.videos : []
-      const finalMediaOrder = normalizeProductMediaOrder(
+      const orderedMedia = normalizeProductMediaOrder(
         formData.mediaOrder,
-        finalImages,
+        formData.images,
         finalVideos,
       )
+      // Preserve gallery positions when legacy data URLs become uploaded URLs.
+      const finalMediaOrder = await Promise.all(
+        orderedMedia.map(async (item) => (
+          item.type === 'image' && item.url.startsWith('data:')
+            ? { ...item, url: await uploadBase64Image(item.url) }
+            : item
+        )),
+      )
+      const finalImages = finalMediaOrder
+        .filter((item) => item.type === 'image')
+        .map((item) => item.url)
 
       const basePrice = parseFloat(formData.price)
       const discountType = formData.discountType || ''
@@ -710,6 +713,9 @@ export default function AdminProductsPage() {
     }
     setTimeout(() => setMessage({ type: '', text: '' }), 3000)
   }
+
+  const galleryOrder = normalizeProductMediaOrder(formData.mediaOrder, formData.images, formData.videos)
+  const featuredImage = galleryOrder.find((item) => item.type === 'image')?.url
 
   const filteredProducts = products.filter((p) => {
     const query = searchQuery.toLowerCase()
@@ -1321,7 +1327,7 @@ export default function AdminProductsPage() {
                       <div
                         key={`${img}-${idx}`}
                         className="relative h-32 w-32 overflow-hidden rounded-lg border-2 bg-white"
-                        style={{ borderColor: idx === 0 ? '#FF8C00' : '#e5e7eb' }}
+                        style={{ borderColor: img === featuredImage ? '#FF8C00' : '#e5e7eb' }}
                       >
                         <img src={img} alt={`Product image ${idx + 1}`} className="h-full w-full object-cover" />
                         <button
@@ -1332,15 +1338,15 @@ export default function AdminProductsPage() {
                         >
                           <X className="h-3 w-3" />
                         </button>
-                        {idx === 0 && (
+                        {img === featuredImage && (
                           <div className="absolute bottom-2 left-2 rounded bg-orange-500 px-2 py-1 text-xs font-bold text-white">
-                            Cover image
+                            Featured Image
                           </div>
                         )}
                       </div>
                     ))}
                   </div>
-                  <p className="mt-2 text-xs text-gray-500">The first image remains the product-card cover. Arrange images and videos together in the gallery order below.</p>
+                  <p className="mt-2 text-xs text-gray-500">The first photo in the gallery order below automatically becomes the featured image.</p>
                 </div>
 
                 {/* Combined Product Gallery Order */}
@@ -1348,20 +1354,20 @@ export default function AdminProductsPage() {
                   <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <h4 className="text-sm font-bold text-[#3A2117]">Product Gallery Order</h4>
-                      <p className="mt-1 text-xs text-[#927C6E]">Use the arrows to place images and videos in any sequence customers will see.</p>
+                      <p className="mt-1 text-xs text-[#927C6E]">Use the arrows to arrange images and videos. The first photo becomes the featured image.</p>
                     </div>
                     <span className="w-fit rounded-full bg-[#F2E8D9] px-3 py-1 text-xs font-semibold text-[#805A29]">
-                      {normalizeProductMediaOrder(formData.mediaOrder, formData.images, formData.videos).length} items
+                      {galleryOrder.length} items
                     </span>
                   </div>
 
-                  {normalizeProductMediaOrder(formData.mediaOrder, formData.images, formData.videos).length === 0 ? (
+                  {galleryOrder.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-[#D8C9BB] px-4 py-8 text-center text-sm text-[#927C6E]">
                       Upload product images or add a video to arrange the gallery.
                     </div>
                   ) : (
                     <div className="space-y-2">
-                      {normalizeProductMediaOrder(formData.mediaOrder, formData.images, formData.videos).map((item, index, items) => {
+                      {galleryOrder.map((item, index, items) => {
                         const isVideo = item.type === 'video'
                         const mediaIndex = (isVideo ? formData.videos : formData.images).indexOf(item.url)
                         const isExternalVideo = isVideo && /youtube\.com|youtu\.be|vimeo\.com/i.test(item.url)
@@ -1394,7 +1400,9 @@ export default function AdminProductsPage() {
                                 {isVideo ? `Video ${mediaIndex + 1}` : `Image ${mediaIndex + 1}`}
                               </p>
                               <p className="text-[11px] uppercase tracking-[0.12em] text-[#9A806D]">
-                                {isVideo ? 'Video' : index === 0 ? 'First gallery image' : 'Image'}
+                                {isVideo ? 'Video' : item.url === featuredImage ? (
+                                   <span className="inline-block rounded-full bg-[#F2E8D9] px-2 py-0.5 font-bold text-[#805A29]">Featured Image</span>
+                                 ) : 'Image'}
                                 {isVideo && isExternalVideo ? ' · External link' : ''}
                               </p>
                             </div>
@@ -1428,7 +1436,7 @@ export default function AdminProductsPage() {
                   )}
 
                   <p className="mt-3 text-[11px] leading-5 text-[#927C6E]">
-                    This order controls the customer-facing product gallery on desktop and mobile. Your first product image remains the cover image used on product cards.
+                    This order controls the customer-facing gallery on desktop and mobile. The first photo is used on product cards, even if a video comes before it.
                   </p>
                 </div>
 
