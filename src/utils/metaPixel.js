@@ -18,6 +18,13 @@ export function readMarketingConsent() {
   return consent
 }
 
+// Synchronize opt-outs from another open storefront tab without writing storage.
+export function syncMarketingPreference(value) {
+  consent = value === 'yes' || value === 'no' ? value : null
+  if (consent === 'no') pauseMetaPixel()
+  return consent
+}
+
 export function setMarketingConsent(value) {
   consent = value === 'yes' ? 'yes' : 'no'
   try { window.localStorage.setItem(MARKETING_CONSENT_KEY, consent) } catch {}
@@ -41,7 +48,9 @@ export function pauseMetaPixel() {
 }
 
 function ensurePixel() {
-  if (typeof window === 'undefined' || readMarketingConsent() !== 'yes' ||
+  // Pakistan storefront: marketing is enabled by default, unless a visitor opts out.
+  // The stored value records only an explicit visitor choice, not assumed consent.
+  if (typeof window === 'undefined' || readMarketingConsent() === 'no' ||
       !isMarketingRoute(window.location.pathname)) return false
   if (!initialized) {
     if (!window.fbq) {
@@ -62,7 +71,6 @@ function ensurePixel() {
       script.src = 'https://connect.facebook.net/en_US/fbevents.js'
       document.head.appendChild(script)
     }
-    window.fbq('consent', 'grant')
     window.fbq('set', 'autoConfig', false, META_PIXEL_ID)
     window.fbq('init', META_PIXEL_ID)
     initialized = true

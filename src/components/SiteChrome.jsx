@@ -11,7 +11,7 @@ import ProgressLoader from './ProgressLoader'
 import { useAppState } from '@/context/AppStateContext'
 import CartAddedToast from './CartAddedToast'
 import { slugify } from '../utils/slugify.js'
-import { readMarketingConsent, setMarketingConsent, isMarketingRoute, pauseMetaPixel, trackPageView, trackMetaEvent, commerceParams, productParams } from '../utils/metaPixel.js'
+import { MARKETING_CONSENT_KEY, readMarketingConsent, setMarketingConsent, syncMarketingPreference, isMarketingRoute, pauseMetaPixel, trackPageView, trackMetaEvent, commerceParams, productParams } from '../utils/metaPixel.js'
 export default function SiteChrome({ children }) {
   const pathname = usePathname()
   const app = useAppState()
@@ -19,35 +19,42 @@ export default function SiteChrome({ children }) {
   const isHomeHero = pathname === '/'
   const marketingRoute = isMarketingRoute(pathname)
   const [marketing, setMarketing] = useState(undefined)
-  const [editingMarketing, setEditingMarketing] = useState(false)
 
   useEffect(() => {
-    setMarketing(readMarketingConsent())
+    setMarketing(readMarketingConsent() ?? 'default')
+    const syncPreference = (event) => {
+      if (event.key === MARKETING_CONSENT_KEY || event.key === null) {
+        setMarketing(syncMarketingPreference(event.newValue) ?? 'default')
+      }
+    }
+    window.addEventListener('storage', syncPreference)
+    return () => window.removeEventListener('storage', syncPreference)
   }, [])
 
   const chooseMarketing = (choice) => {
     setMarketing(setMarketingConsent(choice))
-    setEditingMarketing(false)
   }
 
+  const marketingEnabled = marketing !== undefined && marketing !== 'no'
+
   useEffect(() => {
-    if (marketing === 'yes' && marketingRoute) trackPageView()
+    if (marketingEnabled && marketingRoute) trackPageView()
     else pauseMetaPixel()
-  }, [pathname, marketing, marketingRoute])
+  }, [pathname, marketingEnabled, marketingRoute])
 
   const currentProduct = pathname.startsWith('/products/')
     ? app.products.find((product) => '/products/' + slugify(product.name) === pathname)
     : null
 
   useEffect(() => {
-    if (marketing !== 'yes' || !currentProduct) return
+    if (!marketingEnabled || !currentProduct) return
     trackMetaEvent('ViewContent', productParams(currentProduct), { key: 'view:' + currentProduct.id })
-  }, [pathname, marketing, currentProduct])
+  }, [pathname, marketingEnabled, currentProduct])
 
   useEffect(() => {
-    if (marketing !== 'yes' || pathname !== '/checkout' || !app.cart.length) return
+    if (!marketingEnabled || pathname !== '/checkout' || !app.cart.length) return
     trackMetaEvent('InitiateCheckout', commerceParams(app.cart, app.cartTotal), { key: 'checkout' })
-  }, [pathname, marketing, app.cart, app.cartTotal])
+  }, [pathname, marketingEnabled, app.cart, app.cartTotal])
 
   useEffect(() => {
     if (isAdminRoute) return
@@ -133,22 +140,17 @@ export default function SiteChrome({ children }) {
       <WebsitePopup />
       <RecentPurchasePopup products={app.products} />
       <Footer theme={app.theme} />
-      {marketingRoute && marketing !== undefined && (
-        <div className="bg-[#FAFAF8] px-4 py-2 text-center">
-          <button type="button" onClick={() => setEditingMarketing(true)} className="text-xs text-[#6B4228] underline underline-offset-2">
-            Marketing cookie preferences
+      {marketing !== undefined && (
+        <div className="bg-[#FAFAF8] px-4 py-3 text-center text-xs leading-5 text-[#5C483B]">
+          <p>We use Meta advertising cookies to measure shopping activity and improve ads. Shopping works either way.</p>
+          <button
+            type="button"
+            onClick={() => chooseMarketing(marketingEnabled ? 'no' : 'yes')}
+            className="mt-1 font-semibold text-[#6B4228] underline underline-offset-2"
+          >
+            {marketingEnabled ? 'Turn off Meta marketing cookies' : 'Turn on Meta marketing cookies'}
           </button>
         </div>
-      )}
-      {marketingRoute && (marketing === null || editingMarketing) && (
-        <aside aria-label="Marketing cookie preferences" className="fixed bottom-4 left-4 right-4 z-[100] max-w-md rounded-xl border border-[#E5D8CF] bg-[#FFFCF8] p-4 text-[#3A2117] shadow-lg sm:right-auto">
-          <p className="text-sm font-semibold">Marketing cookies</p>
-          <p className="mt-1 text-xs leading-5">Allow Meta advertising cookies to measure shopping activity and improve ads. Shopping works either way.</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className="rounded-lg border border-[#A9917D] px-3 py-2 text-xs font-semibold" onClick={() => chooseMarketing('no')}>Decline</button>
-            <button type="button" className="rounded-lg bg-[#3A2117] px-3 py-2 text-xs font-semibold text-white" onClick={() => chooseMarketing('yes')}>Allow marketing</button>
-          </div>
-        </aside>
       )}
     </div>
   )
