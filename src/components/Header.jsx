@@ -8,6 +8,7 @@ import {
   forwardRef,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { trackMetaEvent } from '../utils/metaPixel.js'
 import {
   BookOpen,
   ChevronDown,
@@ -308,6 +309,8 @@ const Header = forwardRef(function Header(
 
     if (!searchQuery.trim()) return
 
+    // Do not transmit free-text searches (they may contain personal information).
+    trackMetaEvent('Search')
     navigate('/products')
     closeSearch()
   }

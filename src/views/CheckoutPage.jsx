@@ -20,6 +20,7 @@ import shippingService from '../utils/shippingService'
 import couponsService from '../utils/couponsService'
 import DownloadInvoiceButton from '../components/DownloadInvoiceButton'
 import { uploadToXcdn } from '../utils/xcdnUpload.js'
+import { trackMetaEvent, commerceParams } from '../utils/metaPixel.js'
 
 const fieldClass =
   'h-12 w-full rounded-xl border border-[#3A2117]/15 bg-[#FFFEFC] px-4 text-sm text-[#281912] outline-none transition focus:border-[#6B4228] focus:ring-4 focus:ring-[#6B4228]/[0.06] placeholder:text-[#A29186]'
@@ -1116,6 +1117,10 @@ export default function CheckoutPage({
         !validatePaymentStep()
       ) {
         return
+      }
+
+      if (currentStep === 4) {
+        trackMetaEvent('AddPaymentInfo', commerceParams(cart, grandTotal), { key: 'payment-info' })
       }
 
       goToStep(

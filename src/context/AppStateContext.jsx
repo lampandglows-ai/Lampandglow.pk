@@ -24,6 +24,7 @@ import instagramGridService from '../utils/instagramGridService'
 import wishlistService from '../utils/wishlistService'
 import reviewsService from '../utils/reviewsService'
 import couponsService from '../utils/couponsService'
+import { trackMetaEvent, productParams, commerceParams } from '../utils/metaPixel.js'
 
 const AppStateContext =
   createContext(null)
@@ -707,6 +708,9 @@ export function AppStateProvider({
   function handleToggleWishlist(
     product
   ) {
+    if (!wishlist.some((item) => item.id === product.id)) {
+      trackMetaEvent('AddToWishlist', productParams(product))
+    }
     setWishlist(
       (prev) => {
         const next =
@@ -1000,6 +1004,8 @@ export function AppStateProvider({
       ]
     })
 
+    trackMetaEvent('AddToCart', productParams(item.product, item.unitPrice))
+
     if (
       !options.silent
     ) {
@@ -1176,6 +1182,13 @@ export function AppStateProvider({
                 null,
             }
           )
+        if (order?.id) {
+          const eventId = 'purchase-' + String(order.id)
+          trackMetaEvent('Purchase', commerceParams(payload.items, payload.total), {
+            key: eventId,
+            eventId,
+          })
+        }
         // Send order notification emails after Firestore saves the order.
         // Send order notifications after Firestore saves the order.
         // Admin notification must not depend on customer email.
