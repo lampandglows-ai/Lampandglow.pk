@@ -141,7 +141,7 @@ export default function SiteChrome({ children }) {
       <RecentPurchasePopup products={app.products} />
       <Footer theme={app.theme} />
       {marketing !== undefined && (
-        <div className="bg-[#FAFAF8] px-4 py-3 text-center text-xs leading-5 text-[#5C483B]">
+        <div className=" hidden bg-[#FAFAF8] px-4 py-3 text-center text-xs leading-5 text-[#5C483B]">
           <p>We use Meta advertising cookies to measure shopping activity and improve ads. Shopping works either way.</p>
           <button
             type="button"
