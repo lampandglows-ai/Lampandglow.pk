@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { doc, onSnapshot } from 'firebase/firestore'
+import { collection, query, where, limit, onSnapshot } from 'firebase/firestore'
 import PublicContentLayout from '../components/PublicContentLayout'
 import { db } from '../utils/firebase.js'
 
@@ -9,57 +9,58 @@ const EMPTY_MESSAGE = 'Shipping policy information will be available soon.'
 
 export default function ShippingPolicyPage() {
   const [policy, setPolicy] = useState({
-    content: '',
+    page: null,
     loading: true,
     emptyMessage: EMPTY_MESSAGE,
   })
 
   useEffect(() => {
-    // Use the same document as shippingPolicyService.savePolicy in the admin.
-    const policyRef = doc(db, 'shippingPolicies', 'default')
+    // This explicit route takes precedence over /[slug]. Read the same
+    // published CMS page that is edited in /admin/pages, not the legacy
+    // shippingPolicies/default document.
+    const policyQuery = query(
+      collection(db, 'pages'),
+      where('slug', '==', 'shipping-policy'),
+      where('isPublished', '==', true),
+      limit(1)
+    )
 
-    // Listen for admin updates and do not publish an outdated cached document
-    // while Firestore is waiting for the latest server version.
-    const unsubscribe = onSnapshot(
-      policyRef,
+    return onSnapshot(
+      policyQuery,
       { includeMetadataChanges: true },
       (snapshot) => {
         if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) {
           setPolicy({
-            content: '',
+            page: null,
             loading: false,
             emptyMessage: 'Connecting to the latest shipping policy. Please wait or refresh if this persists.',
           })
           return
         }
 
-        const content = snapshot.exists() ? snapshot.data().content : ''
-        setPolicy({
-          content: typeof content === 'string' ? content : '',
-          loading: false,
-          emptyMessage: EMPTY_MESSAGE,
-        })
+        const page = snapshot.empty ? null : snapshot.docs[0].data()
+        setPolicy({ page, loading: false, emptyMessage: EMPTY_MESSAGE })
       },
       (error) => {
         console.error('Error loading shipping policy:', error)
         setPolicy({
-          content: '',
+          page: null,
           loading: false,
           emptyMessage: 'Unable to load the shipping policy. Please refresh the page or contact us.',
         })
       }
     )
-
-    return unsubscribe
   }, [])
+
+  const { page, loading, emptyMessage } = policy
 
   return (
     <PublicContentLayout
-      title="Shipping Policy"
-      description="Everything you need to know about delivery, shipping charges and order fulfilment."
-      content={policy.content}
-      loading={policy.loading}
-      emptyMessage={policy.emptyMessage}
+      title={page?.title || 'Shipping Policy'}
+      description={page?.description || ''}
+      content={typeof page?.content === 'string' ? page.content : ''}
+      loading={loading}
+      emptyMessage={emptyMessage}
     />
   )
 }
