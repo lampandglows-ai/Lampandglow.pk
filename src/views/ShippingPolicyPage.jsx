@@ -1,42 +1,65 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { doc, onSnapshot } from 'firebase/firestore'
 import PublicContentLayout from '../components/PublicContentLayout'
-import shippingPolicyService from '../utils/shippingPolicyService.js'
+import { db } from '../utils/firebase.js'
+
+const EMPTY_MESSAGE = 'Shipping policy information will be available soon.'
 
 export default function ShippingPolicyPage() {
-  const [content, setContent] = useState('')
-  const [loading, setLoading] = useState(true)
+  const [policy, setPolicy] = useState({
+    content: '',
+    loading: true,
+    emptyMessage: EMPTY_MESSAGE,
+  })
 
   useEffect(() => {
-    const loadPolicy = async () => {
-      try {
-        const data =
-          await shippingPolicyService.getPolicy()
+    // Use the same document as shippingPolicyService.savePolicy in the admin.
+    const policyRef = doc(db, 'shippingPolicies', 'default')
 
-        if (data?.content) {
-          setContent(data.content)
+    // Listen for admin updates and do not publish an outdated cached document
+    // while Firestore is waiting for the latest server version.
+    const unsubscribe = onSnapshot(
+      policyRef,
+      { includeMetadataChanges: true },
+      (snapshot) => {
+        if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) {
+          setPolicy({
+            content: '',
+            loading: false,
+            emptyMessage: 'Connecting to the latest shipping policy. Please wait or refresh if this persists.',
+          })
+          return
         }
-      } catch (error) {
-        console.error(
-          'Error loading shipping policy:',
-          error
-        )
-      } finally {
-        setLoading(false)
-      }
-    }
 
-    loadPolicy()
+        const content = snapshot.exists() ? snapshot.data().content : ''
+        setPolicy({
+          content: typeof content === 'string' ? content : '',
+          loading: false,
+          emptyMessage: EMPTY_MESSAGE,
+        })
+      },
+      (error) => {
+        console.error('Error loading shipping policy:', error)
+        setPolicy({
+          content: '',
+          loading: false,
+          emptyMessage: 'Unable to load the shipping policy. Please refresh the page or contact us.',
+        })
+      }
+    )
+
+    return unsubscribe
   }, [])
 
   return (
     <PublicContentLayout
       title="Shipping Policy"
       description="Everything you need to know about delivery, shipping charges and order fulfilment."
-      content={content}
-      loading={loading}
-      emptyMessage="Shipping policy information will be available soon."
+      content={policy.content}
+      loading={policy.loading}
+      emptyMessage={policy.emptyMessage}
     />
   )
 }
